@@ -413,6 +413,18 @@ paths:
           content:
             application/json:
               schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                InternalServerErrorExample:
+                  value:
+                    detail: Internal server error.
+                  summary: Internal server error
+                  description: Internal server error
+          description: Internal server error
+        '503':
+          content:
+            application/json:
+              schema:
                 $ref: '#/components/schemas/HealthResponse'
           description: One or more health checks failed
   /api/v1/info/:
@@ -490,7 +502,9 @@ paths:
           - new_desc
           - update_asc
           - update_desc
-        description: Sort order for results.
+        description: Sort order for results, by name when it's missing. Lists with
+          the same value are sorted by name, and lists without items come last when
+          sorted by update.
       tags:
       - lists
       security:
@@ -1210,23 +1224,23 @@ paths:
                   summary: Internal server error
                   description: Internal server error
           description: Internal server error
-  /api/v1/lists/{list_id}/items/{item_id}/:
+  /api/v1/lists/{list_id}/items/{list_item_id}/:
     get:
       operationId: list_item_get
       description: Get details of a list item.
       summary: Get list item details
       parameters:
       - in: path
-        name: item_id
-        schema:
-          type: integer
-        description: ID of the item to retrieve details of.
-        required: true
-      - in: path
         name: list_id
         schema:
           type: integer
         description: The ID of the list to retrieve items from.
+        required: true
+      - in: path
+        name: list_item_id
+        schema:
+          type: integer
+        description: Number of the item to retrieve in the list, its `list_item_id`.
         required: true
       tags:
       - lists
@@ -1290,7 +1304,6 @@ paths:
                         end_date: null
                         notes: null
                         lists: []
-                    cast: []
                     item_id: tv/tmdb/105248/1
                     parent_id: tv/tmdb/105248
                     tracked: true
@@ -1375,22 +1388,35 @@ paths:
                   summary: Internal server error
                   description: Internal server error
           description: Internal server error
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                ProviderErrorExample:
+                  value:
+                    detail: There was an error contacting the MyAnimeList API (HTTP
+                      503). Check the logs for more details.
+                  summary: Provider error example
+                  description: Provider error example
+          description: The metadata provider failed
     delete:
       operationId: list_item_delete
       description: Delete an item from a list.
       summary: Delete item from list
       parameters:
       - in: path
-        name: item_id
-        schema:
-          type: integer
-        description: ID of the item to delete
-        required: true
-      - in: path
         name: list_id
         schema:
           type: integer
         description: The ID of the list to retrieve items from.
+        required: true
+      - in: path
+        name: list_item_id
+        schema:
+          type: integer
+        description: Number of the item to delete in the list, its `list_item_id`.
         required: true
       tags:
       - lists
@@ -1576,15 +1602,16 @@ paths:
       - in: query
         name: status
         schema:
-          type: string
+          type: integer
           enum:
-          - All
-          - Completed
-          - Dropped
-          - In progress
-          - Paused
-          - Planning
-        description: Filter by tracking status.
+          - 0
+          - 1
+          - 2
+          - 3
+          - 4
+        description: 'Filter by tracking status, with the integer values of the `status`
+          field: `0` Planning, `1` In Progress, `2` Paused, `3` Completed, `4` Dropped.
+          Omit it to return all the statuses.'
       tags:
       - media
       security:
@@ -1768,15 +1795,16 @@ paths:
       - in: query
         name: status
         schema:
-          type: string
+          type: integer
           enum:
-          - All
-          - Completed
-          - Dropped
-          - In progress
-          - Paused
-          - Planning
-        description: Filter by tracking status.
+          - 0
+          - 1
+          - 2
+          - 3
+          - 4
+        description: 'Filter by tracking status, with the integer values of the `status`
+          field: `0` Planning, `1` In Progress, `2` Paused, `3` Completed, `4` Dropped.
+          Omit it to return all the statuses.'
       tags:
       - media
       security:
@@ -2016,6 +2044,19 @@ paths:
                   summary: Internal server error
                   description: Internal server error
           description: Internal server error
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                ProviderErrorExample:
+                  value:
+                    detail: There was an error contacting the MyAnimeList API (HTTP
+                      503). Check the logs for more details.
+                  summary: Provider error example
+                  description: Provider error example
+          description: The metadata provider failed
   /api/v1/media/{media_type}/{source}/{media_id}/:
     get:
       operationId: media_detail_get
@@ -2126,7 +2167,6 @@ paths:
                         end_date: null
                         notes: null
                         lists: []
-                    cast: []
                     item_id: tv/tmdb/12345
                     parent_id: null
                     tracked: true
@@ -2197,6 +2237,19 @@ paths:
                   summary: Internal server error
                   description: Internal server error
           description: Internal server error
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                ProviderErrorExample:
+                  value:
+                    detail: There was an error contacting the MyAnimeList API (HTTP
+                      503). Check the logs for more details.
+                  summary: Provider error example
+                  description: Provider error example
+          description: The metadata provider failed
     patch:
       operationId: media_detail_patch
       description: Update a tracked media item.
@@ -2311,7 +2364,6 @@ paths:
                         end_date: null
                         notes: null
                         lists: []
-                    cast: []
                     item_id: tv/tmdb/12345
                     parent_id: null
                     tracked: true
@@ -2382,6 +2434,19 @@ paths:
                   summary: Internal server error
                   description: Internal server error
           description: Internal server error
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                ProviderErrorExample:
+                  value:
+                    detail: There was an error contacting the MyAnimeList API (HTTP
+                      503). Check the logs for more details.
+                  summary: Provider error example
+                  description: Provider error example
+          description: The metadata provider failed
     delete:
       operationId: media_detail_delete
       description: Delete a tracked media item and all its consumptions.
@@ -2598,7 +2663,6 @@ paths:
                         end_date: null
                         notes: null
                         lists: []
-                    cast: []
                     item_id: tv/tmdb/105248/1
                     parent_id: tv/tmdb/105248
                     tracked: true
@@ -2671,6 +2735,19 @@ paths:
                   summary: Internal server error
                   description: Internal server error
           description: Internal server error
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                ProviderErrorExample:
+                  value:
+                    detail: There was an error contacting the MyAnimeList API (HTTP
+                      503). Check the logs for more details.
+                  summary: Provider error example
+                  description: Provider error example
+          description: The metadata provider failed
     patch:
       operationId: season_detail_patch
       description: Update a tracked season item.
@@ -2787,7 +2864,6 @@ paths:
                         end_date: null
                         notes: null
                         lists: []
-                    cast: []
                     item_id: tv/tmdb/105248/1
                     parent_id: tv/tmdb/105248
                     tracked: true
@@ -2860,6 +2936,19 @@ paths:
                   summary: Internal server error
                   description: Internal server error
           description: Internal server error
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                ProviderErrorExample:
+                  value:
+                    detail: There was an error contacting the MyAnimeList API (HTTP
+                      503). Check the logs for more details.
+                  summary: Provider error example
+                  description: Provider error example
+          description: The metadata provider failed
     delete:
       operationId: season_detail_delete
       description: Delete a tracked season item for the authenticated user.
@@ -3132,6 +3221,19 @@ paths:
                   summary: Internal server error
                   description: Internal server error
           description: Internal server error
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                ProviderErrorExample:
+                  value:
+                    detail: There was an error contacting the MyAnimeList API (HTTP
+                      503). Check the logs for more details.
+                  summary: Provider error example
+                  description: Provider error example
+          description: The metadata provider failed
     patch:
       operationId: episode_detail_patch
       description: Update a tracked episode item.
@@ -3298,6 +3400,19 @@ paths:
                   summary: Internal server error
                   description: Internal server error
           description: Internal server error
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                ProviderErrorExample:
+                  value:
+                    detail: There was an error contacting the MyAnimeList API (HTTP
+                      503). Check the logs for more details.
+                  summary: Provider error example
+                  description: Provider error example
+          description: The metadata provider failed
     delete:
       operationId: episode_detail_delete
       description: Delete a tracked episode item for the authenticated user.
@@ -3570,7 +3685,7 @@ paths:
   /api/v1/media/{media_type}/{source}/{media_id}/{season_number}/{episode_number}/history/:
     get:
       operationId: episode_consumption_history_get
-      description: Retrieve the history timeline for a specific episode of a tv serie.
+      description: Retrieve the history timeline for a specific episode.
       summary: Get episode consumption history
       parameters:
       - in: path
@@ -4357,7 +4472,7 @@ paths:
                   - list_id: 2
                     list_item_id: 28
                   summary: Added to the list
-          description: Season added to list successfully
+          description: Episode added to list successfully
         '400':
           content:
             application/json:
@@ -4491,7 +4606,7 @@ paths:
       - ApiKeyAuth: []
       responses:
         '204':
-          description: Episode removed from the list successfully.
+          description: Episode removed from list successfully
         '400':
           content:
             application/json:
@@ -4619,7 +4734,7 @@ paths:
       - bearerAuth: []
       - ApiKeyAuth: []
       responses:
-        '202':
+        '200':
           content:
             application/json:
               schema:
@@ -4629,7 +4744,7 @@ paths:
                   value:
                     detail: Metadata synced successfully.
                   summary: Metadata synced
-          description: Accepted
+          description: Metadata synced
         '400':
           content:
             application/json:
@@ -4695,10 +4810,23 @@ paths:
                   summary: Internal server error
                   description: Internal server error
           description: Internal server error
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                ProviderErrorExample:
+                  value:
+                    detail: There was an error contacting the MyAnimeList API (HTTP
+                      503). Check the logs for more details.
+                  summary: Provider error example
+                  description: Provider error example
+          description: The metadata provider failed
   /api/v1/media/{media_type}/{source}/{media_id}/{season_number}/changes_history/:
     get:
       operationId: season_changes_history_get
-      description: Retrieve changes history timeline entries for a season.
+      description: Retrieve changes history timeline entries for a specific season.
       summary: Get season changes history
       parameters:
       - in: query
@@ -5017,10 +5145,23 @@ paths:
                   summary: Internal server error
                   description: Internal server error
           description: Internal server error
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                ProviderErrorExample:
+                  value:
+                    detail: There was an error contacting the MyAnimeList API (HTTP
+                      503). Check the logs for more details.
+                  summary: Provider error example
+                  description: Provider error example
+          description: The metadata provider failed
   /api/v1/media/{media_type}/{source}/{media_id}/{season_number}/history/:
     get:
       operationId: season_consumption_history_get
-      description: Retrieve the history timeline for a specific season of a tv serie.
+      description: Retrieve the history timeline for a specific season.
       summary: Get season consumption history
       parameters:
       - in: query
@@ -6021,7 +6162,7 @@ paths:
       - bearerAuth: []
       - ApiKeyAuth: []
       responses:
-        '202':
+        '200':
           content:
             application/json:
               schema:
@@ -6031,7 +6172,7 @@ paths:
                   value:
                     detail: Metadata synced successfully.
                   summary: Metadata synced
-          description: Accepted
+          description: Metadata synced
         '400':
           content:
             application/json:
@@ -6097,6 +6238,19 @@ paths:
                   summary: Internal server error
                   description: Internal server error
           description: Internal server error
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                ProviderErrorExample:
+                  value:
+                    detail: There was an error contacting the MyAnimeList API (HTTP
+                      503). Check the logs for more details.
+                  summary: Provider error example
+                  description: Provider error example
+          description: The metadata provider failed
   /api/v1/media/{media_type}/{source}/{media_id}/changes_history/:
     get:
       operationId: media_changes_history_get
@@ -6904,7 +7058,7 @@ paths:
     put:
       operationId: media_list_detail_put
       description: Add a specific media to a specific list.
-      summary: Put media in a specific list
+      summary: Add media to list
       parameters:
       - in: path
         name: list_id
@@ -6969,7 +7123,7 @@ paths:
                   - list_id: 2
                     list_item_id: 28
                   summary: Added to the list
-          description: Successful response
+          description: Media added to list successfully
         '400':
           content:
             application/json:
@@ -7038,7 +7192,7 @@ paths:
     delete:
       operationId: media_list_detail_delete
       description: Remove a specific media from a specific list.
-      summary: Remove media from a specific list
+      summary: Remove media from list
       parameters:
       - in: path
         name: list_id
@@ -7277,6 +7431,19 @@ paths:
                   summary: Internal server error
                   description: Internal server error
           description: Internal server error
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                ProviderErrorExample:
+                  value:
+                    detail: There was an error contacting the MyAnimeList API (HTTP
+                      503). Check the logs for more details.
+                  summary: Provider error example
+                  description: Provider error example
+          description: The metadata provider failed
   /api/v1/media/{media_type}/{source}/{media_id}/seasons/:
     get:
       operationId: media_seasons_get
@@ -7435,6 +7602,19 @@ paths:
                   summary: Internal server error
                   description: Internal server error
           description: Internal server error
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                ProviderErrorExample:
+                  value:
+                    detail: There was an error contacting the MyAnimeList API (HTTP
+                      503). Check the logs for more details.
+                  summary: Provider error example
+                  description: Provider error example
+          description: The metadata provider failed
   /api/v1/media/{media_type}/{source}/{media_id}/sync/:
     post:
       operationId: media_sync_post
@@ -7485,7 +7665,7 @@ paths:
       - bearerAuth: []
       - ApiKeyAuth: []
       responses:
-        '202':
+        '200':
           content:
             application/json:
               schema:
@@ -7495,7 +7675,7 @@ paths:
                   value:
                     detail: Metadata synced successfully.
                   summary: Metadata synced
-          description: Accepted
+          description: Metadata synced
         '400':
           content:
             application/json:
@@ -7561,6 +7741,19 @@ paths:
                   summary: Internal server error
                   description: Internal server error
           description: Internal server error
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                ProviderErrorExample:
+                  value:
+                    detail: There was an error contacting the MyAnimeList API (HTTP
+                      503). Check the logs for more details.
+                  summary: Provider error example
+                  description: Provider error example
+          description: The metadata provider failed
   /api/v1/search/{media_type}/:
     get:
       operationId: search_get
@@ -7600,7 +7793,8 @@ paths:
         name: search
         schema:
           type: string
-        description: Search query
+        description: Search query. It can't be blank.
+        required: true
       - in: query
         name: source
         schema:
@@ -7658,6 +7852,18 @@ paths:
                   summary: Invalid token example
                   description: Invalid token example
           description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                NotFoundExample:
+                  value:
+                    detail: Not found.
+                  summary: Not found example
+                  description: Not found example
+          description: Not found
         '500':
           content:
             application/json:
@@ -7670,6 +7876,19 @@ paths:
                   summary: Internal server error
                   description: Internal server error
           description: Internal server error
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                ProviderErrorExample:
+                  value:
+                    detail: There was an error contacting the MyAnimeList API (HTTP
+                      503). Check the logs for more details.
+                  summary: Provider error example
+                  description: Provider error example
+          description: The metadata provider failed
   /api/v1/statistics/:
     get:
       operationId: statistics_get
@@ -7769,27 +7988,6 @@ components:
           type: string
       required:
       - detail
-    CastMember:
-      type: object
-      description: Serializer for a cast member of a media item.
-      properties:
-        id:
-          type: integer
-          description: TMDB person id
-        name:
-          type: string
-        character:
-          type: string
-          nullable: true
-        image:
-          type: string
-          format: uri
-          description: Profile picture URL
-      required:
-      - character
-      - id
-      - image
-      - name
     ChangesHistoryChange:
       type: object
       description: Serializer for a single change in a history entry.
@@ -7972,12 +8170,6 @@ components:
           additionalProperties: {}
           description: Return the raw provider related payload.
           readOnly: true
-        cast:
-          type: array
-          items:
-            $ref: '#/components/schemas/CastMember'
-          description: Up to 30 main cast members. Only TMDB movies have cast data,
-            other media return an empty list
         item_id:
           type: string
         parent_id:
@@ -7996,7 +8188,6 @@ components:
           items:
             $ref: '#/components/schemas/ListMinimized'
       required:
-      - cast
       - consumptions
       - consumptions_number
       - details
@@ -8406,7 +8597,7 @@ components:
           readOnly: true
         items:
           allOf:
-          - $ref: '#/components/schemas/PaginatedMediaResponse'
+          - $ref: '#/components/schemas/PaginatedMedia'
           readOnly: true
       required:
       - collaborators
@@ -8688,19 +8879,6 @@ components:
       - pagination
       - results
     PaginatedMedia:
-      type: object
-      description: Paginated response serializer for media items.
-      properties:
-        pagination:
-          $ref: '#/components/schemas/Pagination'
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/Media'
-      required:
-      - pagination
-      - results
-    PaginatedMediaResponse:
       type: object
       description: Paginated response serializer for media items.
       properties:
@@ -9226,6 +9404,10 @@ components:
         Unified payload for creating media items. Use `source: manual` for manual items
         (omit `media_id`) or set a provider `source` and `media_id` to create from a
         provider. When using a media provider, all media data will be overwritten.
+
+        Seasons from a provider also need the `season_number`. Tracking an episode
+        from a provider adds a watch of it, with its `end_date` and `notes`, and
+        tracks its season as in progress if it isn't tracked.
       properties:
         source:
           allOf:
@@ -9270,9 +9452,11 @@ components:
         season_number:
           type: integer
           nullable: true
+          description: Required for seasons and episodes from a provider.
         episode_number:
           type: integer
           nullable: true
+          description: Required for episodes from a provider.
         parent_tv:
           type: integer
           nullable: true
