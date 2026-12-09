@@ -1,4 +1,23 @@
+from types import SimpleNamespace
+
+import requests
 from django.conf import settings
+
+from app.models import Sources
+from app.providers.services import ProviderAPIError
+
+
+def provider_api_error(status_code):
+    """Return the error of a TMDB request that failed with a status code.
+
+    A `None` status code is a network error.
+    """
+    if status_code is None:
+        error = requests.exceptions.ConnectionError("Connection refused")
+    else:
+        response = SimpleNamespace(status_code=status_code, text="Provider error")
+        error = requests.exceptions.HTTPError(response=response)
+    return ProviderAPIError(Sources.TMDB.value, error)
 
 
 def check_calendar_event_structure(test_case, item):
@@ -85,9 +104,6 @@ def check_complete_media_structure(test_case, item):
     check_details_structure(test_case, item["media_type"], item["details"])
     test_case.assertIn("related", item)
     check_related_structure(test_case, item["media_type"], item["related"])
-    test_case.assertIn("cast", item)
-    for member in item["cast"]:
-        check_cast_member_structure(test_case, member)
     test_case.assertIn("item_id", item)
     check_item_id_structure(test_case, item["item_id"])
     test_case.assertIn("parent_id", item)
@@ -102,14 +118,6 @@ def check_complete_media_structure(test_case, item):
     test_case.assertIn("lists", item)
     for lst in item["lists"]:
         check_minimized_lists_structure(test_case, lst)
-
-
-def check_cast_member_structure(test_case, item):
-    """Assert that the given item follows the expected cast member structure."""
-    test_case.assertIn("id", item)
-    test_case.assertIn("name", item)
-    test_case.assertIn("character", item)
-    test_case.assertIn("image", item)
 
 
 def check_consumption_structure(test_case, item):

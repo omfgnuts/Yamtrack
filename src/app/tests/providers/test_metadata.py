@@ -465,10 +465,10 @@ class Metadata(TestCase):
         )
         episode_2 = Episode(item=episode_item_2)
 
-        episodes_in_db = [episode_1, episode_2]
+        tracked_episodes = {1: [episode_1], 2: [episode_2]}
 
         # Call process_episodes
-        result = tmdb.process_episodes(season_metadata, episodes_in_db)
+        result = tmdb.process_episodes(season_metadata, tracked_episodes)
 
         self.assertEqual(len(result), 3)
 
@@ -477,14 +477,14 @@ class Metadata(TestCase):
         self.assertEqual(result[0]["air_date"], "2008-01-20")
         self.assertEqual(result[0]["runtime"], "1h 30m")
         self.assertEqual(result[0]["runtime_minutes"], 90)
-        self.assertTrue(result[0]["history"], [episode_1])
+        self.assertEqual(result[0]["history"], [episode_1])
 
         self.assertEqual(result[1]["episode_number"], 2)
         self.assertEqual(result[1]["title"], "Cat's in the Bag...")
         self.assertEqual(result[1]["air_date"], "2008-01-27")
         self.assertEqual(result[1]["runtime"], "23m")
         self.assertEqual(result[1]["runtime_minutes"], 23)
-        self.assertTrue(result[1]["history"], [episode_2])
+        self.assertEqual(result[1]["history"], [episode_2])
 
         self.assertEqual(result[2]["episode_number"], 3)
         self.assertEqual(result[2]["title"], "...And the Bag's in the River")
@@ -612,12 +612,11 @@ class Metadata(TestCase):
         response = openlibrary.get_publish_date({"publish_date": "Oct 01, 2017"})
         self.assertEqual(response, "2017-10-01")
 
-    # Patch the asyncio name Open Library looks up, not asyncio.sleep itself: that
-    # function is shared with event loops in other threads, such as the rate
-    # limiter's leaker, which would then await the mock too.
     @patch("app.providers.openlibrary.asyncio")
     def test_openlibrary_author_fetch_retries_transient_errors(self, mock_asyncio):
         """Test Open Library author fetches retry server errors."""
+        # patch openlibrary's asyncio reference instead of asyncio.sleep itself,
+        # which is global and would also count awaits from other code
         mock_asyncio.sleep = AsyncMock()
         failed_response = MagicMock(status=503)
         ok_response = MagicMock(status=200)
@@ -939,22 +938,22 @@ class Metadata(TestCase):
         episode_1 = Episode(item=ep_item1)
         episode_2 = Episode(item=ep_item2)
 
-        episodes_in_db = [episode_1, episode_2]
+        tracked_episodes = {1: [episode_1], 2: [episode_2]}
 
         # Call process_episodes
-        result = manual.process_episodes(season_metadata, episodes_in_db)
+        result = manual.process_episodes(season_metadata, tracked_episodes)
 
         self.assertEqual(len(result), 3)
 
         self.assertEqual(result[0]["episode_number"], 1)
         self.assertEqual(result[0]["title"], "Process Episode 1")
         self.assertEqual(result[0]["air_date"], "2025-01-01")
-        self.assertTrue(result[0]["history"], [episode_1])
+        self.assertEqual(result[0]["history"], [episode_1])
 
         self.assertEqual(result[1]["episode_number"], 2)
         self.assertEqual(result[1]["title"], "Process Episode 2")
         self.assertEqual(result[1]["air_date"], "2025-01-08")
-        self.assertTrue(result[0]["history"], [episode_2])
+        self.assertEqual(result[1]["history"], [episode_2])
 
         self.assertEqual(result[2]["episode_number"], 3)
         self.assertEqual(result[2]["title"], "Process Episode 3")

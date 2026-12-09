@@ -1,3 +1,4 @@
+import contextlib
 from datetime import UTC
 
 from django.conf import settings
@@ -713,15 +714,6 @@ class CompleteEpisodeSerializer(serializers.Serializer):
         )
 
 
-class CastMemberSerializer(serializers.Serializer):
-    """Serializer for a cast member of a media item."""
-
-    id = serializers.IntegerField(help_text="TMDB person id")
-    name = serializers.CharField()
-    character = serializers.CharField(allow_blank=True, allow_null=True)
-    image = serializers.URLField(help_text="Profile picture URL")
-
-
 class CompleteMediaSerializer(serializers.Serializer):
     """Serializer that builds a CompleteMedia response."""
 
@@ -749,13 +741,6 @@ class CompleteMediaSerializer(serializers.Serializer):
     score_count = serializers.IntegerField(allow_null=True)
     details = serializers.SerializerMethodField()
     related = serializers.SerializerMethodField()
-    cast = CastMemberSerializer(
-        many=True,
-        help_text=(
-            "Up to 30 main cast members. Only TMDB movies have cast data, "
-            "other media return an empty list"
-        ),
-    )
     item_id = ItemIdField()
     parent_id = ParentIdField()
     tracked = serializers.BooleanField()
@@ -837,6 +822,37 @@ class CompleteMediaSerializer(serializers.Serializer):
 
         media_metadata["related"]["episodes"] = processed_episodes
 
+    @staticmethod
+    def _build_details(media_metadata):
+        """Build the details dict, moving and normalizing provider-specific fields."""
+        details = media_metadata.get("details", {})
+        for key in (
+            "tvdb_id",
+            "last_episode_season",
+            "next_episode_season",
+            "last_issue_id",
+        ):
+            if key in media_metadata:
+                details[key] = media_metadata.pop(key)
+
+        # Providers return these details as formatted strings (e.g. "2-4 players"),
+        # but some return lists or nulls: only non-empty strings are converted,
+        # and the ones in an unexpected format are returned as they are
+        converters = {
+            "year": int,
+            "players": lambda v: v.removesuffix(" players").split("-"),
+            "playtime": lambda v: int(v.removesuffix(" min")),
+            "min_age": lambda v: int(v.removesuffix("+")),
+            "designers": lambda v: v.split(", "),
+            "publishers": lambda v: v.split(", "),
+        }
+        for key, convert in converters.items():
+            value = details.get(key)
+            if isinstance(value, str) and value:
+                with contextlib.suppress(ValueError):
+                    details[key] = convert(value)
+        return details
+
     def to_representation(self, instance):
         """Serialize the media metadata with the user consumptions and lists."""
         media_metadata = instance.get("media_metadata", {})
@@ -850,27 +866,7 @@ class CompleteMediaSerializer(serializers.Serializer):
 
         temp_media = type("TempMedia", (), media_metadata)()
 
-        details = media_metadata.get("details", {})
-        if "tvdb_id" in media_metadata:
-            details["tvdb_id"] = media_metadata.pop("tvdb_id")
-        if "last_episode_season" in media_metadata:
-            details["last_episode_season"] = media_metadata.pop("last_episode_season")
-        if "next_episode_season" in media_metadata:
-            details["next_episode_season"] = media_metadata.pop("next_episode_season")
-        if "last_issue_id" in media_metadata:
-            details["last_issue_id"] = media_metadata.pop("last_issue_id")
-        if "year" in details:
-            details["year"] = int(details["year"])
-        if "players" in details:
-            details["players"] = details["players"].strip(" players").split("-")
-        if "playtime" in details:
-            details["playtime"] = int(details["playtime"].strip(" min"))
-        if "min_age" in details:
-            details["min_age"] = int(details["min_age"].strip("+"))
-        if "designers" in details:
-            details["designers"] = details["designers"].split(", ")
-        if "publishers" in details:
-            details["publishers"] = details["publishers"].split(", ")
+        details = self._build_details(media_metadata)
         max_progress = media_metadata.get("max_progress")
 
         return super().to_representation(
@@ -890,7 +886,6 @@ class CompleteMediaSerializer(serializers.Serializer):
                 "score_count": media_metadata.get("score_count"),
                 "details": details,
                 "related": media_metadata.get("related", {}),
-                "cast": media_metadata.get("cast", []),
                 "item_id": temp_media,
                 "parent_id": temp_media,
                 "tracked": bool(user_medias),
@@ -901,7 +896,7 @@ class CompleteMediaSerializer(serializers.Serializer):
         )
 
 
-class PaginatedMediaResponseSerializer(serializers.Serializer):
+class PaginatedMediaSerializer(serializers.Serializer):
     """Paginated response serializer for media items."""
 
     pagination = PaginationSerializer()
@@ -936,7 +931,7 @@ class ListSerializer(serializers.Serializer):
             latest_update = CustomListItem.objects.get_last_added_date(obj)
         return UTCDateTimeField().to_representation(latest_update)
 
-    @extend_schema_field(PaginatedMediaResponseSerializer)
+    @extend_schema_field(PaginatedMediaSerializer)
     def get_items(self, _obj):
         """Return the paginated items supplied in the serializer context."""
         items = self.context.get("paginated_items")
@@ -1008,13 +1003,6 @@ class MixedMediaSerializer(serializers.Serializer):
         return serializer.data
 
 
-class PaginatedMediaSerializer(serializers.Serializer):
-    """Paginated response serializer for media items."""
-
-    pagination = PaginationSerializer()
-    results = MediaSerializer(many=True)
-
-
 class RelatedResponseSerializer(serializers.Serializer):
     """Serializer for related media endpoint."""
 
@@ -1061,7 +1049,10 @@ class StatisticsResponseSerializer(serializers.Serializer):
 
 
 class BaseUpdateMediaSerializer(serializers.Serializer):
-    """Base serializer for updating media items with common fields."""
+    """Base serializer for updating media items with common fields.
+
+    It only parses the request: the updates are validated by the app forms.
+    """
 
     score = serializers.FloatField(required=False, allow_null=True)
     status = MediaStatusChoiceField()
@@ -1069,29 +1060,6 @@ class BaseUpdateMediaSerializer(serializers.Serializer):
     start_date = UTCDateTimeField(required=False, allow_null=True)
     end_date = UTCDateTimeField(required=False, allow_null=True)
     notes = serializers.CharField(required=False, allow_null=True, allow_blank=True)
-
-    def validate_score(self, value):
-        """Validate that the score is between 0 and 10 if provided."""
-        if value is not None and not (0 <= value <= 10):  # noqa: PLR2004
-            msg = "Score must be between 0 and 10."
-            raise serializers.ValidationError(msg)
-        return value
-
-    def validate_progress(self, value):
-        """Validate that the progress is not negative."""
-        if value is not None and value < 0:
-            msg = "Progress cannot be negative."
-            raise serializers.ValidationError(msg)
-        return value
-
-    def validate(self, data):  # noqa: D102
-        start_date = data.get("start_date", getattr(self.instance, "start_date", None))
-        end_date = data.get("end_date", getattr(self.instance, "end_date", None))
-        if start_date and end_date and start_date > end_date:
-            raise serializers.ValidationError(
-                {"end_date": "End date cannot be before start date."}
-            )
-        return data
 
 
 class UpdateAnimeSerializer(BaseUpdateMediaSerializer):
@@ -1221,6 +1189,10 @@ class TrackMediaSerializer(serializers.Serializer):
     Unified payload for creating media items. Use `source: manual` for manual items
     (omit `media_id`) or set a provider `source` and `media_id` to create from a
     provider. When using a media provider, all media data will be overwritten.
+
+    Seasons from a provider also need the `season_number`. Tracking an episode
+    from a provider adds a watch of it, with its `end_date` and `notes`, and
+    tracks its season as in progress if it isn't tracked.
     """
 
     source = MediaSourceCompleteChoiceField()
@@ -1233,8 +1205,16 @@ class TrackMediaSerializer(serializers.Serializer):
     start_date = UTCDateTimeField(required=False, allow_null=True)
     end_date = UTCDateTimeField(required=False, allow_null=True)
     notes = serializers.CharField(required=False, allow_null=True)
-    season_number = serializers.IntegerField(required=False, allow_null=True)
-    episode_number = serializers.IntegerField(required=False, allow_null=True)
+    season_number = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        help_text="Required for seasons and episodes from a provider.",
+    )
+    episode_number = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        help_text="Required for episodes from a provider.",
+    )
     parent_tv = UserManualParentField(
         TV,
         MediaTypes.TV.value,
