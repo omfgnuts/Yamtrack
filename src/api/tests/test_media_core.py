@@ -2450,3 +2450,103 @@ class MediaCoreTests(YamtrackApiTestCase):
         )
 
         self.assertEqual(response.status_code, 400)
+
+    def test_media_detail_post_adds_new_history_entry(self):
+        """Media detail POST should add a distinct entry each time (re-watch)."""
+        created = self._post_manual(
+            MediaTypes.MOVIE.value,
+            {"title": "Rewatch Movie", "status": 3},
+        ).json()
+        media_id = created["item"]["media_id"]
+
+        for _ in range(2):
+            response = self.call_api(
+                "post",
+                "api_media_consumption_history",
+                args=(MediaTypes.MOVIE.value, "manual", media_id),
+                payload={"notes": "again"},
+                headers=self.auth_headers,
+            )
+            self.assertEqual(response.status_code, 201, response.content)
+            self.assertEqual(response.json()["notes"], "again")
+
+        entries = Movie.objects.filter(item__media_id=media_id, user=self.user1)
+        self.assertEqual(entries.count(), 3)
+        self.assertEqual(entries.filter(notes="again").count(), 2)
+        self.assertEqual(
+            entries.filter(notes="again", status=Status.COMPLETED.value).count(),
+            2,
+        )
+
+    def test_media_detail_post_untracked_media_returns_404(self):
+        """Media detail POST should fail, and track nothing, if not tracked."""
+        movie_item = self.items_by_type[MediaTypes.MOVIE.value][0]
+
+        response = self.call_api(
+            "post",
+            "api_media_consumption_history",
+            args=(MediaTypes.MOVIE.value, movie_item.source, movie_item.media_id),
+            headers=self.auth_headers2,
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(Movie.objects.filter(user=self.user2).exists())
+
+    def test_media_detail_post_tracked_provider_media_defaults(self):
+        """Media detail POST should default to Completed, also for a null status."""
+        movie_item = self.items_by_type[MediaTypes.MOVIE.value][0]
+        before = Movie.objects.filter(item=movie_item, user=self.user1).count()
+
+        response = self.call_api(
+            "post",
+            "api_media_consumption_history",
+            args=(MediaTypes.MOVIE.value, movie_item.source, movie_item.media_id),
+            payload={"status": None},
+            headers=self.auth_headers,
+        )
+
+        self.assertEqual(response.status_code, 201, response.content)
+        entries = Movie.objects.filter(item=movie_item, user=self.user1)
+        self.assertEqual(entries.count(), before + 1)
+        entry = entries.get(id=response.json()["consumption_id"])
+        self.assertEqual(entry.status, Status.COMPLETED.value)
+        self.assertIsNotNone(entry.end_date)
+
+    def test_media_detail_post_rejects_tv_and_unknown_manual(self):
+        """Media detail POST should reject tv and unknown manual media."""
+        tv_item = self.items_by_type[MediaTypes.TV.value][0]
+        response = self.call_api(
+            "post",
+            "api_media_consumption_history",
+            args=(MediaTypes.TV.value, tv_item.source, tv_item.media_id),
+            headers=self.auth_headers,
+        )
+        self.assertEqual(response.status_code, 400)
+
+        response = self.call_api(
+            "post",
+            "api_media_consumption_history",
+            args=(MediaTypes.MOVIE.value, "manual", str(UUID(int=1))),
+            headers=self.auth_headers,
+        )
+        self.assertEqual(response.status_code, 404)
+
+    def test_media_detail_post_reads_game_progress_as_minutes(self):
+        """Media history POST should store a game progress as minutes, like PATCH."""
+        created = self._post_manual(
+            MediaTypes.GAME.value,
+            {"title": "Replayed Game", "status": 3},
+        ).json()
+        media_id = created["item"]["media_id"]
+
+        response = self.call_api(
+            "post",
+            "api_media_consumption_history",
+            args=(MediaTypes.GAME.value, "manual", media_id),
+            payload={"progress": 90},
+            headers=self.auth_headers,
+        )
+
+        self.assertEqual(response.status_code, 201, response.content)
+        game = Game.objects.get(id=response.json()["consumption_id"])
+        self.assertEqual(game.progress, 90)
