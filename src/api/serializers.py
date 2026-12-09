@@ -1087,6 +1087,35 @@ class UpdateEpisodeSerializer(serializers.Serializer):
     notes = serializers.CharField(required=False, allow_blank=True)
 
 
+class WatchMediaSerializer(serializers.Serializer):
+    """Serializer for adding a consumption to a tracked media item."""
+
+    score = serializers.FloatField(required=False, allow_null=True)
+    status = MediaStatusChoiceField(required=False)
+    progress = serializers.IntegerField(required=False, allow_null=True)
+    start_date = UTCDateTimeField(required=False, allow_null=True)
+    end_date = UTCDateTimeField(required=False, allow_null=True)
+    notes = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+
+
+class WatchEpisodeSerializer(serializers.Serializer):
+    """Serializer for adding a watch to an episode."""
+
+    end_date = UTCDateTimeField(required=False, allow_null=True)
+    notes = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+
+
+class WatchSeasonSerializer(WatchEpisodeSerializer):
+    """Serializer for adding a watch to the episodes of a season."""
+
+    episode_numbers = serializers.ListField(
+        child=serializers.IntegerField(min_value=0),
+        required=False,
+        allow_empty=False,
+        help_text="Only record these episodes. Defaults to the whole season.",
+    )
+
+
 class UpdateGameSerializer(BaseUpdateMediaSerializer):
     """Serializer for updating game media items."""
 

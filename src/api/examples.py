@@ -459,6 +459,22 @@ CONSUMPTION_HISTORY_EXAMPLE = _example("Consumption history", _page([CONSUMPTION
 
 CONSUMPTION_EXAMPLE = _example("Consumption", CONSUMPTION)
 
+# drf-spectacular wraps the example of a list response in a list
+EPISODE_WATCHES_EXAMPLE = _example(
+    "Episode watches",
+    {
+        "consumption_id": 845,
+        "created": "2026-12-09T20:15:02.418311Z",
+        "score": None,
+        "progress": 1,
+        "progressed_at": "2026-12-09T20:15:00Z",
+        "status": 3,
+        "start_date": None,
+        "end_date": "2026-12-09T20:15:00Z",
+        "notes": "",
+    },
+)
+
 MEDIA_LISTS_EXAMPLE = _example("Media lists", _page([LIST_ITEM]))
 
 ADDED_TO_LIST_EXAMPLE = _example("Added to the list", LIST_ITEM)
