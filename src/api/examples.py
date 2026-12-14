@@ -459,22 +459,6 @@ CONSUMPTION_HISTORY_EXAMPLE = _example("Consumption history", _page([CONSUMPTION
 
 CONSUMPTION_EXAMPLE = _example("Consumption", CONSUMPTION)
 
-# drf-spectacular wraps the example of a list response in a list
-EPISODE_WATCHES_EXAMPLE = _example(
-    "Episode watches",
-    {
-        "consumption_id": 845,
-        "created": "2026-12-09T20:15:02.418311Z",
-        "score": None,
-        "progress": 1,
-        "progressed_at": "2026-12-09T20:15:00Z",
-        "status": 3,
-        "start_date": None,
-        "end_date": "2026-12-09T20:15:00Z",
-        "notes": "",
-    },
-)
-
 MEDIA_LISTS_EXAMPLE = _example("Media lists", _page([LIST_ITEM]))
 
 ADDED_TO_LIST_EXAMPLE = _example("Added to the list", LIST_ITEM)
@@ -557,4 +541,79 @@ EPISODE_CHANGES_HISTORY_EXAMPLE = _example(
             },
         ],
     ),
+)
+
+PUBLIC_PROFILE_EXAMPLE = _example(
+    "Public profile",
+    {"username": "alice", "enabled_media_types": ["tv", "movie", "anime"]},
+)
+
+ACCOUNT_EXAMPLE = _example(
+    "Account",
+    {"id": 1, "username": "alice", "profile_private": True, "is_demo": False},
+)
+
+TOKEN_EXAMPLE = _example(
+    "Token",
+    {"token": "Zk3j9wq1rXb7T0fU5mYcLdE2aHnOvS4p"},
+)
+
+SEARCH_CACHE_EXAMPLE = _example("Search cache cleared", {"deleted": 12})
+
+PREFERENCES_EXAMPLE = _example(
+    "Preferences",
+    {
+        "tv_enabled": True,
+        "season_enabled": True,
+        "movie_enabled": True,
+        "anime_enabled": True,
+        "manga_enabled": False,
+        "game_enabled": True,
+        "book_enabled": True,
+        "comic_enabled": False,
+        "boardgame_enabled": False,
+        "language": "en",
+        "show_adult_titles": False,
+        "week_start_day": "monday",
+        "watch_provider_region": "IT",
+    },
+)
+
+WEBUI_PREFERENCES_EXAMPLE = _example(
+    "Web UI preferences",
+    {
+        "home_sort": "upcoming",
+        "home_hide_unreleased": False,
+        **{
+            key: value
+            for media_type, layout in (
+                ("tv", "grid"),
+                ("season", "grid"),
+                ("movie", "grid"),
+                ("anime", "table"),
+                ("manga", "table"),
+                ("game", "grid"),
+                ("book", "grid"),
+                ("comic", "grid"),
+                ("boardgame", "grid"),
+            )
+            for key, value in (
+                (f"{media_type}_layout", layout),
+                (f"{media_type}_sort", "score"),
+                (f"{media_type}_status", None),
+            )
+        },
+        "clickable_media_cards": False,
+        "obfuscate_unseen_episodes": False,
+        "quick_watch_date": "current_date",
+        "date_format": "Y-m-d",
+        "time_format": "H:i",
+        "progress_bar": True,
+        "hide_completed_recommendations": False,
+        "hide_zero_rating": False,
+        "calendar_layout": "grid",
+        "lists_sort": "update",
+        "list_detail_sort": "date_added",
+        "list_detail_status": 1,
+    },
 )

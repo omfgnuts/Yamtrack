@@ -53,5 +53,5 @@ To switch to another tag, change `YAMTRACK_TAG` in `/opt/yamtrack/.env`, then ru
 ## Files in the container
 
 - `/opt/yamtrack/compose.yaml` - the Docker Compose stack
-- `/opt/yamtrack/.env` - Yamtrack settings (generated `SECRET` and database password); add other [environment variables](../docs/env-variables.md) here
+- `/opt/yamtrack/.env` - Yamtrack settings (generated `SECRET` and database password); add other [environment variables](../docs/env-variables.md) here. `API_ENABLED=True` turns on the API, which is off by default; `update` adds it when it is missing
 - `/opt/yamtrack/db/` - Postgres data

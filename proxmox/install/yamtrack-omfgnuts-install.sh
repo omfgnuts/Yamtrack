@@ -28,6 +28,8 @@ TZ=${TZ_NAME}
 SECRET=$(openssl rand -hex 32)
 URLS=http://${LOCAL_IP}:8000
 DB_PASSWORD=$(openssl rand -hex 24)
+# The API is off by default upstream; the mobile app needs it
+API_ENABLED=True
 EOF
 chmod 600 /opt/yamtrack/.env
 

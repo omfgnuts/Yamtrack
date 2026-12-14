@@ -35,6 +35,12 @@ function update_script() {
   fi
   cd /opt/yamtrack || exit
 
+  # The API is off by default upstream; installs from before that setting need it on
+  if ! grep -q '^API_ENABLED=' .env; then
+    [[ -n "$(tail -c1 .env)" ]] && echo >>.env
+    echo "API_ENABLED=True" >>.env
+  fi
+
   msg_info "Pulling Images"
   for attempt in 1 2 3; do
     $STD docker compose pull && break
