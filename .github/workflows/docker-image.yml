@@ -124,7 +124,7 @@ jobs:
         run: |
           # Forks don't receive new upstream tags, so describe would report a stale base version
           git fetch --tags --force https://github.com/FuzzyGrim/Yamtrack.git || true
-          VERSION=$(git describe --tags 2>/dev/null || echo "dev")-${{ github.repository_owner }}
+          VERSION=$(git describe --tags --match "v[0-9]*" 2>/dev/null || echo "dev")-${{ github.repository_owner }}
           echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
           echo "Using version: $VERSION"
 
